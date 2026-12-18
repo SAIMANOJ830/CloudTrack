@@ -2,7 +2,7 @@
 
 CloudTrack is a MERN application for IT support teams. When an outage report, its owner and the latest update live in separate messages, it is easy to miss a critical issue. CloudTrack puts each incident in a searchable queue with a priority, status, assignee and stable reference. The dashboard shows what still needs attention.
 
-[Run locally](#run-locally) · [REST API](#rest-api) · [Verification](#verification) · [Code0 review](#code0-review) · [Demo and interview notes](docs/interview.md)
+[Run locally](#run-locally) · [REST API](#rest-api) · [Verification](#verification) · [Code0 development experience](#code0-development-experience) · [Demo and interview notes](docs/interview.md)
 
 ![CloudTrack dashboard with four summary cards, status and priority charts and recent incidents](docs/screenshots/dashboard.png)
 
@@ -23,6 +23,13 @@ The screenshots are from Chrome running the production build with 42 fictional r
 [Edit form](docs/screenshots/edit.png) · [Mobile dashboard](docs/screenshots/mobile.png)
 
 ## Architecture
+
+| MERN layer | Role in CloudTrack | Implementation |
+| --- | --- | --- |
+| MongoDB | Persists incidents and reference numbers. Computes totals across all pages. | [Mongoose model](server/models/Incident.js) and [aggregation](server/controllers/stats.js) |
+| Express.js | Routes HTTP requests to controllers and returns consistent JSON errors. | [Express app](server/app.js) and [routes](server/routes/incidents.js) |
+| React.js | Renders the dashboard, forms and queue. Sends requests through Axios. | [React app](client/src/App.jsx) and [request hook](client/src/api.js) |
+| Node.js | Runs the API, connects to the database and closes connections at shutdown. | [Server entry point](server/index.js) and [database connection](server/config/database.js) |
 
 ```mermaid
 flowchart LR
@@ -156,11 +163,15 @@ Verified with Node.js 22.13.1, npm 10.9.2, a real local MongoDB 8.3.16 process u
 | Check | Result |
 | --- | --- |
 | Express startup and database health | Passed. Restarted the API and confirmed the same 42 demo records. |
-| Backend tests | 10 passed, 0 skipped. Includes validation, malformed and missing IDs, CRUD, parallel reference allocation, search, filtering, pagination, aggregation and reading data after reconnecting. |
+| Backend tests | 11 passed, 0 skipped. Includes validation, malformed and missing IDs, CRUD, parallel reference allocation, search, filtering, pagination, aggregation, disconnected health checks and reading data after reconnecting. |
 | Oxlint and Vite production build | Passed |
-| Chrome production UI | Five scenarios passed. Covers failed request and retry, empty state, form validation, create, edit, reload, search, filters, mobile charts and navigation, delete cancellation and deletion. |
+| Chrome production UI | Six scenarios passed. Covers failed loads, empty state, validation, creation, assignment, failed save and retry, resolution, reload, search, filters, mobile charts and navigation, delete cancellation and deletion. |
 | Responsive layout | Checked dashboard and queue widths from 320 to 1440 pixels, including pagination in the populated demo. |
 | Atlas | Unverified. The configured SRV host failed DNS resolution in the assessment environment. |
+
+**End-to-end evidence.** The [browser test](client/test/browser.mjs) blocks one save request, verifies that the form retains the assignee and checks that MongoDB still shows an open ticket. After retrying, the test reads the document directly from MongoDB and confirms the assignee and In Progress status. The same ticket is resolved, reloaded and deleted through the UI.
+
+**Bug fixed during verification.** A search containing a null character reached MongoDB and returned HTTP 500. The validator now rejects it with HTTP 400. The [API suite](server/test/api.test.js) checks the error and the running frontend proxy returned the same result.
 
 To reproduce, use a disposable test instance that permits creation and removal of databases and install Chrome locally. Set `BROWSER_CHANNEL` to `msedge` for an installed Edge browser. Each integration suite creates a uniquely named database and drops only that database on teardown.
 
@@ -173,11 +184,11 @@ npm --prefix client run test:browser
 
 The browser suite builds the client and starts its own API and preview. Without `TEST_MONGODB_URI` the server runs only its two validation tests and marks integration coverage as skipped. The browser suite requires this variable.
 
-## Code0 review
+## Code0 development experience
 
-**Pending manual review.** The installed CodeZero extension exposes chat inside VS Code. The implementation environment could inspect the extension manifest but could not submit prompts or retrieve chat responses. No Code0 results or screenshots are claimed.
+**Pending manual review.** CodeZero 2.3.5 was installed in VS Code. Its chat commands were visible in the extension manifest, but this development environment could neither send a chat prompt nor retrieve a response. No Code0 suggestions have been received or incorporated. The implementation, bug fix and tests described above were completed independently.
 
-The [Code0 guide](docs/code0.md) contains four ready-to-run reviews covering architecture, the data model and API, React interactions, and test coverage. Each includes an independent verification step and a place to record the actual contribution and outcome.
+The [five exact Code0 prompts](docs/code0.md) cover project structure, MongoDB and REST endpoints, React components, debugging and error handling, and test generation and code quality. In VS Code, run **CodeZero: Open Chat** from the command palette and send each prompt separately. The guide includes a verification procedure and an activity log for recording actual findings and decisions.
 
 ## Limitations and future work
 

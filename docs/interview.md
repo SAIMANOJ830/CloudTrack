@@ -1,8 +1,12 @@
 # CloudTrack demonstration and interview notes
 
-## Technical summary
+## One-minute technical explanation
 
-CloudTrack is a React and Express incident tracker backed by MongoDB. Support staff can turn a report into a numbered ticket, assign it and follow it through resolution. React keeps filter selections in the URL, sends JSON through Axios and renders the API’s counts with Recharts. Express validates each request before Mongoose writes it. The server uses a MongoDB aggregation for dashboard totals, so the dashboard includes incidents outside the current page.
+CloudTrack helps a support team report, assign and resolve IT incidents. React displays the queue and dashboard. When someone creates a ticket, Axios sends a POST request to an Express API running on Node.js. The API validates the fields, assigns a reference number and uses Mongoose to save the document in MongoDB.
+
+I used PATCH for edits so the browser sends only changed fields. The dashboard uses a separate statistics endpoint because counting rows on the current page would miss other incidents. Search and filters live in the URL so a teammate can open the same view.
+
+I tested the API against an isolated MongoDB database and ran the production frontend in Chrome. One test interrupts an assignment request, retries it and checks the saved document directly. I also fixed a malformed search that returned a server error and added a regression test for the correct HTTP 400 response.
 
 ## Two-minute demonstration
 
@@ -40,7 +44,7 @@ The queue delays requests until typing pauses. When the URL changes, the request
 
 **How did you verify persistence and correctness?**
 
-The server tests create an isolated database, issue real HTTP requests, disconnect and reconnect Mongoose, and compare the persisted document. The browser suite creates and resolves a ticket, reloads the production build, verifies counts, filters the queue and checks both paths through delete confirmation.
+The server tests create an isolated database, issue real HTTP requests, disconnect and reconnect Mongoose, and compare the persisted document. Health returns 503 during disconnection and 200 after reconnection. The browser suite creates, assigns and resolves a ticket, reloads the production build, verifies counts, filters the queue and checks both paths through delete confirmation. Verification used local MongoDB. The configured Atlas hostname did not resolve.
 
 **What would you change before deploying to a larger team?**
 
