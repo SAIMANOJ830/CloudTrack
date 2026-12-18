@@ -1,0 +1,48 @@
+body:has(dialog[open]) { overflow: hidden; }
+dialog {
+  width: 568px; max-width: calc(100% - 28px); max-height: 92dvh;
+  border: 0; border-radius: 16px; box-shadow: 0 22px 100px #06112838;
+  padding: 0; color: inherit;
+}
+dialog.small { width: 440px; }
+dialog::backdrop { background: #11193570; backdrop-filter: blur(3px); }
+.dialog-content header, .dialog-content footer {
+  display: flex; align-items: center; padding: 17px 24px;
+  justify-content: space-between; border-bottom: 1px solid var(--line);
+}
+.dialog-content h2 { font-size: 19px; }
+.dialog-content footer { border: 0; border-top: 1px solid var(--line); justify-content: flex-end; gap: 12px; }
+.dialog-content footer .danger { margin-right: auto; }
+fieldset, .details, .confirm, .help { margin: 0; border: 0; padding: 24px; }
+fieldset, .details dl { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+.wide { grid-column: 1 / -1; }
+.incident-form label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 570; }
+.incident-form input, .incident-form textarea, .incident-form select, .filters select {
+  min-width: 0; font-size: 14px; line-height: 1.45; border: 1px solid #d8dce7;
+  border-radius: 8px; background: white; padding: 10px 12px; font-weight: 400;
+}
+textarea { resize: vertical; min-height: 84px; }
+.filters select { padding: 8px; font-size: 13px; color: #4b586e; }
+.form-error { font-size: 13px; margin: 0 24px 20px; }
+.details, .confirm, .help { overflow-wrap: anywhere; }
+.details h3 { font-size: 19px; line-height: 1.4; letter-spacing: -.5px; }
+.details p, .help, .confirm { color: #53627a; line-height: 1.7; }
+.details p { margin: 10px 0 24px; white-space: pre-wrap; }
+.details dt { font-size: 12px; line-height: 1.5; color: var(--muted); margin-bottom: 6px; }
+.details .person > span:last-child { white-space: normal; }
+.details dd { font-size: 13px; font-weight: 500; }
+.help p + p { margin-top: 14px; }
+.toast {
+  position: fixed; bottom: 24px; right: 24px; border-radius: 10px; background: var(--side);
+  padding: 15px 18px; display: flex; gap: 10px; align-items: center;
+  color: white; font-size: 14px; box-shadow: 0 4px 32px #10182f25; z-index: 4;
+}
+.toast > svg { color: #5de4b5; }
+.toast button { margin-left: 16px; }
+@media (max-width: 540px) {
+  fieldset, .details, .confirm, .help { padding: 18px; }
+  fieldset { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .dialog-content header, .dialog-content footer { padding: 12px 18px; }
+  .incident-form input, .incident-form textarea, .incident-form select { font-size: 16px; }
+  .toast { right: 16px; bottom: 16px; }
+}

@@ -12,7 +12,7 @@ async function start() {
     return
   }
   await connectDatabase(process.env.MONGODB_URI)
-  const server = app.listen(port, () => console.log(`CloudTrack API listening on port ${port}`))
+  const server = app.listen(port, '127.0.0.1', () => console.log(`CloudTrack API listening on port ${port}`))
   server.on('error', async () => {
     console.error('Could not start HTTP server. Check PORT and whether it is available.')
     await mongoose.disconnect()

@@ -1,122 +1,74 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { CalendarDays, CircleCheck, Plus, X } from 'lucide-react'
+import { useRequest } from './api'
+import { RequestState } from './ui'
+import { Breakdowns, Summary, Trends } from './Charts'
+import Incidents from './Incidents'
+import IncidentDialog from './IncidentDialog'
+import Shell from './Shell'
 
-function App() {
-  const [count, setCount] = useState(0)
+const pages = { '/': 'Dashboard', '/analytics': 'Analytics', '/incidents': 'Incidents' }
 
+export default function App() {
+  const { pathname } = useLocation()
+  const [revision, setRevision] = useState(0)
+  const [dialog, setDialog] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [today, setToday] = useState(() => new Date())
+  const { data: stats, loading, error } = useRequest('/stats', revision)
+  const health = useRequest('/health', revision)
+  const online = health.error || error ? 'offline' : health.data ? 'online' : 'checking'
+  const refresh = () => setRevision(previous => previous + 1)
+  const title = pages[pathname]
+
+  useEffect(() => { document.title = (title || 'Dashboard') + ' · CloudTrack' }, [title])
+  useEffect(() => {
+    const timer = setInterval(() => setToday(new Date()), 60000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 3500)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  function done(message) {
+    setDialog(null)
+    setNotice(message)
+    refresh()
+  }
+
+  if (!title) return <Navigate to="/" replace />
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <Shell stats={stats} online={online} refreshing={loading || health.loading} refresh={refresh}>
+      <div className="heading">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>{title}</h1>
+          <div className="date">
+            <CalendarDays size={15} />
+            {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+          </div>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+        <button className="primary" onClick={() => setDialog({})} disabled={!stats}>
+          <Plus size={18} />New incident
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      </div>
+      {!stats ? <RequestState {...{ loading, error }} retry={refresh} /> : (
+        <>
+          {pathname !== '/incidents' && <><Summary stats={stats} /><Breakdowns stats={stats} /></>}
+          {pathname === '/analytics' ? <Trends stats={stats} /> : (
+            <Incidents recent={pathname === '/'} {...{ stats, revision, refresh }} view={id => setDialog({ id })} />
+          )}
+          {dialog && <IncidentDialog id={dialog.id} stats={stats} close={() => setDialog(null)} done={done} />}
+        </>
+      )}
+      {notice && (
+        <div className="toast" role="status">
+          <CircleCheck size={18} />{notice}
+          <button aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} /></button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      )}
+    </Shell>
   )
 }
-
-export default App
