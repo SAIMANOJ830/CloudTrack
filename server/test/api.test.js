@@ -70,6 +70,10 @@ test('HTTP against a fresh, isolated MongoDB database', { skip: !uri }, async t 
     await request('GET', '/incidents?limit=0', 400)
     await request('POST', '/incidents', 413, { ...sample, description: 'x'.repeat(33000) })
   })
+  await t.test('rejects null characters before searching MongoDB', async () => {
+    const error = await request('GET', '/incidents?search=%00test', 400)
+    assert.equal(error.message, 'Search cannot contain a null character.')
+  })
 
   const created = await post(sample)
   const path = '/incidents/' + created._id
@@ -79,7 +83,10 @@ test('HTTP against a fresh, isolated MongoDB database', { skip: !uri }, async t 
     assert.equal(created.priority, 'Medium')
     assert.ok(Date.parse(created.createdAt))
     await mongoose.disconnect()
+    const health = await request('GET', '/health', 503)
+    assert.equal(health.database, 'disconnected')
     await connectDatabase(uri, { dbName })
+    assert.equal((await get('/health')).database, 'connected')
     assert.deepEqual(await get(path), created)
   })
   await t.test('partial updates validate and preserve omitted fields', async () => {

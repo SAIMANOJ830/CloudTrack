@@ -39,6 +39,7 @@ function parseList(query) {
       if (value === 'true') filter.assignee = ''
     } else if (key === 'search') {
       check(value.length <= 120, 'Search must be at most 120 characters.')
+      check(!value.includes('\0'), 'Search cannot contain a null character.')
       const term = value.trim()
       if (!term) continue
       const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
